@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GST Invoice Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --border: #2e3248;
+      --accent: #4f8ef7;
+      --accent2: #38e0a4;
+      --text: #e8eaf0;
+      --muted: #7c82a0;
+      --danger: #f76f6f;
+      --radius: 12px;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 60px;
+    }
+
+    /* ── Header ── */
+    header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--accent2);
+      background: rgba(56,224,164,.12);
+      border: 1px solid rgba(56,224,164,.25);
+      border-radius: 20px;
+      padding: 4px 14px;
+      margin-bottom: 14px;
+    }
+    h1 {
+      font-size: clamp(24px, 5vw, 40px);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -.02em;
+    }
+    h1 span { color: var(--accent); }
+    .subtitle {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    /* ── Layout ── */
+    .container { max-width: 900px; margin: 0 auto; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media(max-width:640px){ .grid { grid-template-columns: 1fr; } }
+
+    /* ── Card ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    /* ── Form ── */
+    .form-row { margin-bottom: 14px; }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    input, select {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      padding: 10px 12px;
+      transition: border-color .2s;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    select option { background: var(--surface2); }
+
+    /* ── Items table ── */
+    .items-header {
+      display: grid;
+      grid-template-columns: 2fr 80px 110px 90px 40px;
+      gap: 8px;
+      padding: 0 0 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .items-header span {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .item-row {
+      display: grid;
+      grid-template-columns: 2fr 80px 110px 90px 40px;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .item-row input { padding: 8px 10px; }
+    .item-row .amount {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      color: var(--accent2);
+      text-align: right;
+      padding-right: 4px;
+    }
+    .btn-remove {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--danger);
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+      padding: 6px 8px;
+      transition: background .2s;
+    }
+    .btn-remove:hover { background: rgba(247,111,111,.1); }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 18px;
+      transition: opacity .2s, transform .1s;
+      border: none;
+    }
+    .btn:hover { opacity: .85; }
+    .btn:active { transform: scale(.97); }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-green { background: var(--accent2); color: #0f1117; }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+
+    /* ── Summary ── */
+    .summary-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+    .summary-line:last-child { border-bottom: none; }
+    .summary-line .val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .summary-total {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface2);
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      margin-top: 14px;
+      padding: 14px 16px;
+    }
+    .summary-total .label { font-size: 13px; font-weight: 700; letter-spacing:.04em; text-transform: uppercase; }
+    .summary-total .val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--accent2);
+    }
+
+    /* ── Invoice preview panel ── */
+    #invoice-preview {
+      display: none;
+      margin-top: 24px;
+    }
+    .invoice-box {
+      background: #fff;
+      color: #1a1a2e;
+      border-radius: var(--radius);
+      padding: 36px 40px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .inv-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 28px; }
+    .inv-title { font-size: 28px; font-weight: 800; letter-spacing: -.03em; color: #1a1a2e; }
+    .inv-title span { color: #4f8ef7; }
+    .inv-meta { text-align: right; font-size: 12px; color: #555; }
+    .inv-meta strong { color: #1a1a2e; font-size: 14px; display: block; }
+    .inv-parties { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+    .inv-party h4 { font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #4f8ef7; margin-bottom: 6px; }
+    .inv-party p { font-size: 13px; color: #333; }
+    table.inv-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+    table.inv-table th {
+      background: #f0f4ff;
+      color: #4f8ef7;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      padding: 8px 10px;
+      text-align: left;
+    }
+    table.inv-table td { padding: 9px 10px; border-bottom: 1px solid #e8ecf4; font-size: 13px; color: #333; }
+    table.inv-table .num { text-align: right; font-family: 'JetBrains Mono', monospace; }
+    .inv-totals { margin-left: auto; width: 280px; }
+    .inv-totals-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 13px; color: #555; border-bottom: 1px solid #e8ecf4; }
+    .inv-totals-row.grand { background: #f0f4ff; border-radius: 6px; padding: 10px 12px; font-weight: 800; font-size: 15px; color: #1a1a2e; border: none; margin-top: 6px;}
+    .inv-totals-row .mono { font-family: 'JetBrains Mono', monospace; }
+    .inv-footer { margin-top: 28px; padding-top: 16px; border-top: 1px solid #e8ecf4; font-size: 11px; color: #888; text-align: center; }
+    .inv-gst-note { background: #f0f4ff; border-radius: 6px; padding: 10px 14px; font-size: 11px; color: #4f8ef7; margin-bottom: 18px; }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      margin-top: 48px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+    }
+    .author {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .author strong { color: var(--text); }
+    .dh-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #4f8ef7, #38e0a4);
+      color: #0f1117;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 12px 28px;
+      border-radius: 50px;
+      text-decoration: none;
+      letter-spacing: .01em;
+      transition: transform .2s, box-shadow .2s;
+      box-shadow: 0 4px 20px rgba(79,142,247,.35);
+    }
+    .dh-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(79,142,247,.45); }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      header, .card:not(#invoice-preview), footer, .btn-row, .no-print { display: none !important; }
+      #invoice-preview { display: block !important; }
+      .invoice-box { box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <header>
+    <div class="badge">Free GST Tool</div>
+    <h1>GST <span>Invoice</span> Calculator</h1>
+    <p class="subtitle">Add items → pick GST rate → get invoice-ready breakdown instantly</p>
+  </header>
+
+  <!-- Top grid: Business Info + Invoice Details -->
+  <div class="grid" style="margin-bottom:20px">
+
+    <!-- Seller -->
+    <div class="card">
+      <p class="card-title">Your Business (Seller)</p>
+      <div class="form-row"><label>Business Name</label><input id="sellerName" type="text" placeholder="Acme Pvt Ltd" /></div>
+      <div class="form-row"><label>GSTIN</label><input id="sellerGST" type="text" placeholder="27AAPFU0939F1ZV" maxlength="15" /></div>
+      <div class="form-row"><label>Address</label><input id="sellerAddr" type="text" placeholder="123, MG Road, Mumbai - 400001" /></div>
+      <div class="form-row"><label>Email</label><input id="sellerEmail" type="email" placeholder="billing@acme.com" /></div>
+    </div>
+
+    <!-- Buyer + Invoice meta -->
+    <div class="card">
+      <p class="card-title">Bill To (Buyer)</p>
+      <div class="form-row"><label>Client Name</label><input id="buyerName" type="text" placeholder="XYZ Enterprises" /></div>
+      <div class="form-row"><label>Client GSTIN (optional)</label><input id="buyerGST" type="text" placeholder="29AAPFU0939F1ZW" maxlength="15" /></div>
+      <div class="form-row"><label>Client Address</label><input id="buyerAddr" type="text" placeholder="456, Brigade Road, Bangalore - 560001" /></div>
+      <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div><label>Invoice No.</label><input id="invoiceNo" type="text" placeholder="INV-001" /></div>
+        <div><label>Invoice Date</label><input id="invoiceDate" type="date" /></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Items -->
+  <div class="card" style="margin-bottom:20px">
+    <p class="card-title">Line Items</p>
+
+    <!-- GST type selector -->
+    <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:18px;align-items:center">
+      <div style="flex:1;min-width:160px">
+        <label>GST Type</label>
+        <select id="gstType" onchange="recalc()">
+          <option value="intra">Intra-state (CGST + SGST)</option>
+          <option value="inter">Inter-state (IGST)</option>
+        </select>
+      </div>
+      <div style="flex:1;min-width:140px">
+        <label>Default GST Rate</label>
+        <select id="defaultRate" onchange="applyDefaultRate()">
+          <option value="0">0%</option>
+          <option value="5">5%</option>
+          <option value="12">12%</option>
+          <option value="18" selected>18%</option>
+          <option value="28">28%</option>
+        </select>
+      </div>
+      <div style="flex:1;min-width:140px">
+        <label>Currency</label>
+        <select id="currency" onchange="recalc()">
+          <option value="₹">₹ INR</option>
+          <option value="$">$ USD</option>
+          <option value="€">€ EUR</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="items-header">
+      <span>Description</span>
+      <span>Qty</span>
+      <span>Unit Price</span>
+      <span>GST %</span>
+      <span></span>
+    </div>
+    <div id="itemsContainer"></div>
+
+    <div class="btn-row">
+      <button class="btn btn-outline" onclick="addItem()">＋ Add Item</button>
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div class="grid">
+    <div class="card">
+      <p class="card-title">Tax Breakdown</p>
+      <div class="summary-line"><span>Subtotal (before GST)</span><span class="val" id="s-subtotal">₹0.00</span></div>
+      <div class="summary-line" id="row-cgst"><span>CGST</span><span class="val" id="s-cgst">₹0.00</span></div>
+      <div class="summary-line" id="row-sgst"><span>SGST</span><span class="val" id="s-sgst">₹0.00</span></div>
+      <div class="summary-line" id="row-igst" style="display:none"><span>IGST</span><span class="val" id="s-igst">₹0.00</span></div>
+      <div class="summary-line"><span>Total Tax</span><span class="val" id="s-tax">₹0.00</span></div>
+      <div class="summary-total">
+        <span class="label">Grand Total</span>
+        <span class="val" id="s-grand">₹0.00</span>
+      </div>
+    </div>
+
+    <div class="card" style="display:flex;flex-direction:column;justify-content:space-between">
+      <div>
+        <p class="card-title">Generate Invoice</p>
+        <p style="font-size:13px;color:var(--muted);line-height:1.6">Fill in your details and items above, then generate a print-ready GST invoice — or download it as PDF using your browser's print dialog.</p>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-accent" onclick="generateInvoice()">⚡ Generate Invoice</button>
+        <button class="btn btn-green" onclick="window.print()">🖨 Print / Save PDF</button>
+        <button class="btn btn-outline" onclick="resetAll()">↺ Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Invoice Preview -->
+  <div id="invoice-preview">
+    <div class="card" style="padding:0;overflow:hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--border)" class="no-print">
+        <span style="font-size:13px;font-weight:600;color:var(--muted)">INVOICE PREVIEW</span>
+        <button class="btn btn-outline" onclick="document.getElementById('invoice-preview').style.display='none'">✕ Close</button>
+      </div>
+      <div class="invoice-box" id="invoiceContent"></div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <p class="author">Built by <strong>INDHU</strong> — <strong>indhurali26@gmail.com</strong></p>
+    <a class="dh-btn" href="https://digitalheroesco.com" target="_blank" rel="noopener">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+      Built for Digital Heroes
+    </a>
+  </footer>
+
+</div><!-- /container -->
+
+<script>
+  // ── State ──
+  let items = [];
+  let idCounter = 0;
+
+  // ── Init ──
+  document.getElementById('invoiceDate').value = new Date().toISOString().split('T')[0];
+  addItem(); addItem(); // start with 2 rows
+
+  // ── Add / Remove items ──
+  function addItem() {
+    const rate = document.getElementById('defaultRate').value;
+    const id = ++idCounter;
+    items.push({ id, desc: '', qty: 1, price: 0, gst: Number(rate) });
+    renderItems();
+  }
+
+  function removeItem(id) {
+    if (items.length === 1) return;
+    items = items.filter(i => i.id !== id);
+    renderItems();
+  }
+
+  function renderItems() {
+    const container = document.getElementById('itemsContainer');
+    container.innerHTML = '';
+    items.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'item-row';
+      const amt = item.qty * item.price;
+      row.innerHTML = `
+        <input type="text" placeholder="Item description" value="${escHtml(item.desc)}"
+          oninput="updateItem(${item.id},'desc',this.value)" />
+        <input type="number" placeholder="1" min="0" value="${item.qty === 0 ? '' : item.qty}"
+          oninput="updateItem(${item.id},'qty',this.value)" />
+        <input type="number" placeholder="0.00" min="0" step="0.01" value="${item.price === 0 ? '' : item.price}"
+          oninput="updateItem(${item.id},'price',this.value)" />
+        <select onchange="updateItem(${item.id},'gst',this.value)">
+          ${[0,5,12,18,28].map(r=>`<option value="${r}"${r===item.gst?' selected':''}>${r}%</option>`).join('')}
+        </select>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px">
+          <span class="amount">${currency()}${fmt(amt)}</span>
+          <button class="btn-remove" onclick="removeItem(${item.id})">×</button>
+        </div>`;
+      container.appendChild(row);
+    });
+    recalc();
+  }
+
+  function updateItem(id, field, val) {
+    const item = items.find(i => i.id === id);
+    if (!item) return;
+    if (field === 'qty') item.qty = parseFloat(val) || 0;
+    else if (field === 'price') item.price = parseFloat(val) || 0;
+    else if (field === 'gst') item.gst = Number(val);
+    else item[field] = val;
+    recalc();
+    // update amount display without full re-render
+    const rows = document.querySelectorAll('.item-row');
+    items.forEach((it, idx) => {
+      const amt = it.qty * it.price;
+      const amtEl = rows[idx]?.querySelector('.amount');
+      if (amtEl) amtEl.textContent = currency() + fmt(amt);
+    });
+  }
+
+  function applyDefaultRate() {
+    const rate = Number(document.getElementById('defaultRate').value);
+    items.forEach(i => i.gst = rate);
+    renderItems();
+  }
+
+  // ── Calculations ──
+  function recalc() {
+    const cur = currency();
+    const isInter = document.getElementById('gstType').value === 'inter';
+    let subtotal = 0, totalTax = 0;
+    items.forEach(it => {
+      const base = it.qty * it.price;
+      subtotal += base;
+      totalTax += base * it.gst / 100;
+    });
+    const grand = subtotal + totalTax;
+    const half = totalTax / 2;
+
+    document.getElementById('s-subtotal').textContent = cur + fmt(subtotal);
+    document.getElementById('s-tax').textContent = cur + fmt(totalTax);
+    document.getElementById('s-grand').textContent = cur + fmt(grand);
+
+    if (isInter) {
+      document.getElementById('row-cgst').style.display = 'none';
+      document.getElementById('row-sgst').style.display = 'none';
+      document.getElementById('row-igst').style.display = '';
+      document.getElementById('s-igst').textContent = cur + fmt(totalTax);
+    } else {
+      document.getElementById('row-cgst').style.display = '';
+      document.getElementById('row-sgst').style.display = '';
+      document.getElementById('row-igst').style.display = 'none';
+      document.getElementById('s-cgst').textContent = cur + fmt(half);
+      document.getElementById('s-sgst').textContent = cur + fmt(half);
+    }
+  }
+
+  // ── Generate Invoice HTML ──
+  function generateInvoice() {
+    const cur = currency();
+    const isInter = document.getElementById('gstType').value === 'inter';
+    const sName = v('sellerName') || 'Your Business';
+    const sGST  = v('sellerGST') || '—';
+    const sAddr = v('sellerAddr') || '—';
+    const sEmail= v('sellerEmail') || '';
+    const bName = v('buyerName') || 'Client';
+    const bGST  = v('buyerGST');
+    const bAddr = v('buyerAddr') || '—';
+    const invNo = v('invoiceNo') || 'INV-001';
+    const invDate = v('invoiceDate') || today();
+
+    let subtotal=0, totalTax=0;
+    const rows = items.filter(i=>i.desc||i.price>0).map(it=>{
+      const base = it.qty * it.price;
+      const tax  = base * it.gst / 100;
+      subtotal += base; totalTax += tax;
+      let taxCols = isInter
+        ? `<td class="num">${it.gst}%</td><td class="num">${cur}${fmt(tax)}</td>`
+        : `<td class="num">${it.gst/2}%</td><td class="num">${cur}${fmt(tax/2)}</td>
+           <td class="num">${it.gst/2}%</td><td class="num">${cur}${fmt(tax/2)}</td>`;
+      return `<tr>
+        <td>${escHtml(it.desc)||'—'}</td>
+        <td class="num">${it.qty}</td>
+        <td class="num">${cur}${fmt(it.price)}</td>
+        <td class="num">${cur}${fmt(base)}</td>
+        ${taxCols}
+        <td class="num"><strong>${cur}${fmt(base+tax)}</strong></td>
+      </tr>`;
+    }).join('');
+
+    const grand = subtotal + totalTax;
+
+    const taxHeaders = isInter
+      ? `<th>IGST%</th><th>IGST Amt</th>`
+      : `<th>CGST%</th><th>CGST Amt</th><th>SGST%</th><th>SGST Amt</th>`;
+
+    const taxSummary = isInter
+      ? `<div class="inv-totals-row"><span>IGST</span><span class="mono">${cur}${fmt(totalTax)}</span></div>`
+      : `<div class="inv-totals-row"><span>CGST</span><span class="mono">${cur}${fmt(totalTax/2)}</span></div>
+         <div class="inv-totals-row"><span>SGST</span><span class="mono">${cur}${fmt(totalTax/2)}</span></div>`;
+
+    document.getElementById('invoiceContent').innerHTML = `
+      <div class="inv-head">
+        <div>
+          <div class="inv-title">GST <span>Invoice</span></div>
+          <div style="margin-top:4px;font-size:12px;color:#555">${escHtml(sName)}</div>
+        </div>
+        <div class="inv-meta">
+          <strong>${invNo}</strong>
+          Date: ${invDate}
+        </div>
+      </div>
+
+      <div class="inv-parties">
+        <div class="inv-party">
+          <h4>From</h4>
+          <p><strong>${escHtml(sName)}</strong></p>
+          <p>${escHtml(sAddr)}</p>
+          <p>GSTIN: ${escHtml(sGST)}</p>
+          ${sEmail ? `<p>${escHtml(sEmail)}</p>` : ''}
+        </div>
+        <div class="inv-party">
+          <h4>Bill To</h4>
+          <p><strong>${escHtml(bName)}</strong></p>
+          <p>${escHtml(bAddr)}</p>
+          ${bGST ? `<p>GSTIN: ${escHtml(bGST)}</p>` : ''}
+        </div>
+      </div>
+
+      <div class="inv-gst-note">
+        GST Type: ${isInter ? 'Inter-state (IGST)' : 'Intra-state (CGST + SGST)'}
+        &nbsp;|&nbsp; Invoice No: ${escHtml(invNo)}
+        &nbsp;|&nbsp; Date: ${invDate}
+      </div>
+
+      <table class="inv-table">
+        <thead><tr>
+          <th>Description</th><th>Qty</th><th>Unit Price</th><th>Amount</th>
+          ${taxHeaders}
+          <th>Total</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+
+      <div class="inv-totals">
+        <div class="inv-totals-row"><span>Subtotal</span><span class="mono">${cur}${fmt(subtotal)}</span></div>
+        ${taxSummary}
+        <div class="inv-totals-row grand"><span>Grand Total</span><span class="mono">${cur}${fmt(grand)}</span></div>
+      </div>
+
+      <div class="inv-footer">
+        This is a computer-generated invoice. &nbsp;|&nbsp;
+        Generated by GST Invoice Calculator &nbsp;|&nbsp;
+        <a href="https://digitalheroesco.com" style="color:#4f8ef7">Built for Digital Heroes</a>
+      </div>`;
+
+    const preview = document.getElementById('invoice-preview');
+    preview.style.display = 'block';
+    preview.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function resetAll() {
+    if (!confirm('Reset everything?')) return;
+    ['sellerName','sellerGST','sellerAddr','sellerEmail',
+     'buyerName','buyerGST','buyerAddr','invoiceNo'].forEach(id => document.getElementById(id).value='');
+    document.getElementById('invoiceDate').value = new Date().toISOString().split('T')[0];
+    items=[]; idCounter=0;
+    addItem(); addItem();
+    document.getElementById('invoice-preview').style.display='none';
+  }
+
+  // ── Helpers ──
+  const fmt = n => Number(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const currency = () => document.getElementById('currency').value;
+  const v = id => document.getElementById(id).value.trim();
+  const today = () => new Date().toISOString().split('T')[0];
+  const escHtml = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+</script>
+</body>
+</html>
